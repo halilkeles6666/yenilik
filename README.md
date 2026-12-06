@@ -1,0 +1,121 @@
+# Yazılım Mühendisliği için Yenilik Algoritması — TRIZ × System 1 (TypeSafe Jev)
+
+Terminalde çalışan Ruby 3.4 CLI. Kullanıcı bir yazılım mühendisliği niyeti/problemi girer; her adımda **kendi seçimini** yaparken
+**TypeSafe Jev** (System 1 karar modeli) **aynı sabit seçenek kümesinden, paralelde** kalibreli olasılık dağılımıyla seçer.
+Sonunda iki taraf bir **karnede** karşılaştırılır: olasılık tabanlı puan/ceza, seviye, rozet ve **canlı ms ölçümü**.
+
+```
+Adım 1  Niyet / problem girişi (hazır senaryo veya serbest metin)
+Adım 2  İyileştirilecek problem           → Sen vs. Jev (paralel, kör)
+Adım 3  Bozulan parametre (TRIZ çelişkisi) → Sen vs. Jev
+        TRIZ çözüm adayları (çelişki matrisinden) → Sen vs. Jev
+Adım 4  Karne: olasılıklar, ceza, seviye, rozet, Jev ms vs. LLM 5–11 sn
+```
+
+## Kurulum ve çalıştırma
+
+```bash
+# Ruby 3.4 (.ruby-version) — sadece standart kütüphane: net/http, uri, json, minitest. Gem kurulumu gerekmez.
+export TYPESAFE_API_KEY=...          # console.typesafe.ai/keys — koda ve git'e ASLA yazılmaz
+ruby yenilik.rb
+
+rake test                             # veya: ruby -Ilib -Itest -e 'Dir["test/*_test.rb"].each { |f| require_relative f }'
+```
+
+| Ortam değişkeni | Zorunlu | Varsayılan | Açıklama |
+|---|---|---|---|
+| `TYPESAFE_API_KEY` | evet | — | `ENV.fetch` ile okunur; yoksa program sahte cevap üretmeden çıkar |
+| `JEV_API_URL` | hayır | `https://api.typesafe.ai/v1/systemone` | OpenRouter için: `https://openrouter.ai/api/v1/systemone` |
+| `JEV_MODEL` | hayır | `jev-latest` | OpenRouter için: `typesafe/jev-1.14` |
+| `NO_COLOR` | hayır | — | Renkli çıktıyı kapatır |
+
+İstek şekli TypeSafe'in Choice dokümanını izler: `POST /v1/systemone`, gövde `{ model, state, questions: { karar: { type: "choice", instructions, criteria: { secenek => tanim } } } }`,
+yanıttan `answers.karar.probabilities` ve `confidence` okunur ([Choice primitive](https://docs.typesafe.ai/primitives/choice), [Quickstart](https://docs.typesafe.ai/introduction/quickstart)).
+
+## 1) Araştırma: Fortune 500 + TypeSafe Jev kullanım senaryosu
+
+### Şirket: **Workday** (Fortune 500) — Sana / "Workday Home" dinamik arayüzü
+
+- **Fortune 500 mi?** Evet. Workday 2024'te Fortune 500 listesine ilk kez girdi ([Fortune, 5 Haz 2024](https://fortune.com/2024/06/05/fortune-500-workday-hr-software-company-debut/); [Workday blog](https://blog.workday.com/en-us/workday-hits-new-milestone-conversation-with-carl-eschenbach.html); [Fortune şirket profili](https://fortune.com/company/workday/fortune500/)).
+- **Ne duyuruldu?** 13 Ekim 2026'da Workday, yapay zekâ asistanı Sana'yı yeni Workday ana ekranı yaptı; resmi basın bülteni bu dinamik deneyimin **TypeSafe AI'ın Jev modeliyle** çalıştığını açıkça yazıyor ([Workday Newsroom, 13 Eki 2026](https://newsroom.workday.com/2026-10-13-Sana-Is-the-New-Workday-Home-A-Dynamic-Agentic-Experience-Built-to-Finish-the-Work,-Not-Just-Answer-Questions)).
+- **Hangi problemi çözüyor?** Çalışan yazdıkça ekranın o anki niyete göre kurulması. Örnek: maaş sorusunda tutarı tıklamayla açılan bir bordro kartı, izin talebinde tarih seçici geliyor ve formun geri kalanını Sana dolduruyor. Jev bunu, Workday'in **önceden tasarlayıp verdiği UI bileşenleri** arasından seçim yaparak yapıyor; seçim mantığı elle kodlanmamış ([The New Stack](https://thenewstack.io/workday-is-using-typesafes-jev-to-build-user-interfaces-on-the-fly/)). Workday'in baş yapay zekâ sorumlusu (chief AI officer) Joel Hellermark'a göre her tuş vuruşunda bir karar modeli uygun bileşenleri seçiyor ([iTWire](https://itwire.com/business-it-news/data/workdays-joel-hellermark-on-jev-meta-work-and-why-ai-agents-need-deterministic-guardrails)).
+- **Neden LLM değil de Jev?**
+  1. **Hız:** Hellermark, arayüzü baştan sona üretken (generative) şekilde kod olarak üretmenin yavaş olduğunu, hazır bileşenlerden seçmenin ise anında olduğunu söylüyor; demoda bordro kartı o daha yazmayı bitirmeden ekrana geldi ([The New Stack](https://thenewstack.io/workday-is-using-typesafes-jev-to-build-user-interfaces-on-the-fly/)).
+  2. **Sınırlı, doğrulanmış çıktı (type-safe):** Jev metin üretmez; tanımlı seçenekler arasından olasılıklı seçim döndürür. Arayüz kurma işi bir sınıflandırma problemine dönüşür; ekranda yalnızca Workday'in tasarladığı bileşenler görünür ([The New Stack](https://thenewstack.io/workday-is-using-typesafes-jev-to-build-user-interfaces-on-the-fly/)). İkincil bir değerlendirme, bordro/muhasebe gibi düzenlemeye tabi alanlarda serbest üretilmiş koda göre bunun öngörülebilirlik sağladığını vurguluyor ([SaaS Brief Daily](https://saasbriefdaily.com/projects/workday-typesafe-jev-ui-integration)).
+  3. **Gecikme bütçesi:** TypeSafe, Jev'in uçtan uca yanıt süresini 70–500 ms olarak açıklıyor; aynı yazıda öncü LLM'ler için 3–329 saniye veriliyor ([TypeSafe lansman yazısı](https://typesafe.ai/blog/introducing-system-one-models-and-jev)). Her tuş vuruşunda karar vermek ancak bu hızla mümkün.
+- **Bu projeyle bağlantısı:** Workday'de ekran bileşeni seçimi bir *Choice* problemi; bu projede de problem → çelişki → TRIZ çözümü adımları birer Choice sorusu. Jev'e serbest metin yazdırmıyoruz, sabit kümeden olasılık istiyoruz.
+
+### Dikkat edilmesi gerekenler (kaynakçalı, uydurma yok)
+
+- Fortune 500 genel benimseme oranı **satıcı beyanıdır**: TypeSafe "yaklaşık üçte bir" derken, yatırımcı a16z kendi duyurusunda **%25** diyor ([a16z](https://a16z.com/announcement/investing-in-typesafe-ai/); farkı tartışan haber: [Implicator](https://www.implicator.ai/typesafe-ai-raises-870-million-for-jev-as-openai-amazon-and-cloudflare-ship-rivals/)). TypeSafe müşteri isimlerini açıklamıyor. Bu yüzden README'de **ismi birincil kaynakta (Workday Newsroom) geçen** örnek seçildi.
+- Bağımsız denetimler, Jev'in kalibrasyonunun göreve ve soru biçimine göre değiştiğini; olasılıkların kullanılacağı göreve göre doğrulanması gerektiğini gösteriyor ([UCLA, Meng — kalibrasyon denetimi](https://escholarship.org/uc/item/4t4449jv)). Projedeki **fail-closed eşiği** (en güçlü aday < %40 ise puanlama yok, insan incelemesi) bu yüzden var.
+
+## 2) Oyunlaştırma ve puanlama
+
+| Durum | Koşul | Puan | Ceza |
+|---|---|---|---|
+| Refleks uyumu | Seçimin = modelin 1. adayı | `round(p × 10)` | 0 |
+| Sapma | Seçimin modelin k. adayı | `round(p_senin × 10)` | `(k − 1) × 2` (en çok 8) |
+| Fail-closed | Model "Diğer/Hiçbiri" diyor **veya** en güçlü aday < %40 **veya** API hatası | 0 | 0 → insan incelemesi uyarısı |
+| Bekçi bonusu | Model fail-closed **ve** sen de "Diğer/Hiçbiri" dedin | +5 | 0 |
+
+Ödevdeki örnek birebir test edildi (`test/puanlama_test.rb`): model %80 Önbellekleme, 2. güçlü %15 Paralelleştirme, sen Paralelleştirme → **2 ceza puanı**.
+
+- **Seviye** (toplam / azami): ≥%80 Refleks Ustası, ≥%50 TRIZ Kalfası, ≥%20 TRIZ Çırağı, altı Çaylak Mühendis.
+- **Rozetler:** 🎯 Tam Refleks, ⚔ Çelişki Avcısı, 🛡 Fail-Closed Bekçisi, 🏎 Hız Avcısı (ortalama < 500 ms).
+- **Çoklu tur:** 5 hazır senaryo + serbest niyet; turlar arası genel skor tutulur.
+- **Fail-closed akış:** Problem veya çelişkide hem sen hem model "Diğer/Hiçbiri" derse tur tahminle sürdürülmez, durdurulur ve kısmi karne basılır. Sen "Diğer" deyip model eminse akış modelin seçimiyle sürer (ekranda yazar).
+
+### TRIZ çelişki matrisi (yazılım uyarlaması)
+
+5 iyileştirilen problem × 5 kötüleşen parametre = 25 hücre (`lib/yenilik/celiski_matrisi.rb`). Her hücre 3 öncelikli TRIZ ilkesini işaret eder; aday listesi 5 güçlü adaya tamamlanır ve sonuna "Diğer/Hiçbiri" eklenir.
+Kullanılan ilkeler: #1 Bölümleme (paralelleştirme, modülerleştirme), #5 Birleştirme (toplu işleme), #10 Ön Eylem (önbellekleme), #11 Önceden Yastıklama (circuit breaker/fallback), #15 Dinamiklik (feature flag), #20 Faydalı Eylemin Sürekliliği (asenkron kuyruk), #23 Geri Besleme (kademeli doğrulama), #24 Aracı (soyutlama), #25 Kendi Kendine Hizmet (otomasyon), #26 Kopyalama (replikasyon).
+
+## 3) Örnek terminal karnesi
+
+> Aşağıdaki çıktı, testlerdeki sahte (stub) istemciyle üretildi; olasılıklar ve süreler temsilîdir.
+> **Teslimden önce `ruby yenilik.rb` ile gerçek Jev çağrısı yapıp bu bloğu kendi çıktınla değiştir.**
+
+```text
+════════════════════════════════════════════════════════════════════════════════════════════════════════════
+  🧾 YENİLİK KARNESİ — Sen vs. System 1 (Jev)
+  Niyet: AI ile günde 10.000 satır kod üretiyoruz, code review darboğaz oldu.
+════════════════════════════════════════════════════════════════════════════════════════════════════════════
+Adım              │ Model 1. aday              │ Model 2. aday          │ Sen                    │ Süre     │ Net  
+──────────────────┼────────────────────────────┼────────────────────────┼────────────────────────┼──────────┼──────
+Adım 2 (Problem)  │ %81 Geliştirme / Teslim h… │ %9 Güvenilirlik / Hat… │ Geliştirme / Teslim h… │ 212 ms   │ +8   
+Adım 3 (Çelişki)  │ %88 Code review ve teknik… │ %8 Kod karmaşıklığı /… │ Code review ve teknik… │ 168 ms   │ +9   
+Adım 3 (Çözüm)    │ %80 Kademeli doğrulama (T… │ %15 Kendi kendine hiz… │ Kendi kendine hizmet … │ 194 ms   │ +0   
+──────────────────┼────────────────────────────┼────────────────────────┼────────────────────────┼──────────┼──────
+
+  Ayrıntı:
+  • Adım 2 (Problem): Model %81 Geliştirme / Teslim hızı dedi (2. güçlü: %9 Güvenilirlik / Hata oranı). Sen Geliştirme / Teslim hızı dedin (model sende %81) → Refleks uyumu ✓ [+8 / -0]
+  • Adım 3 (Çelişki): Model %88 Code review ve teknik hakimiyet dedi (2. güçlü: %8 Kod karmaşıklığı / Bakım yükü). Sen Code review ve teknik hakimiyet dedin (model sende %88) → Refleks uyumu ✓ [+9 / -0]
+  • Adım 3 (Çözüm): Model %80 Kademeli doğrulama (TRIZ #23 Geri Besleme) dedi (2. güçlü: %15 Kendi kendine hizmet (TRIZ #25)). Sen Kendi kendine hizmet (TRIZ #25) dedin (model sende %15) → 2 ceza puanı [+2 / -2]
+
+  ⏱ Hız ölçümü (canlı, uçtan uca HTTP dahil):
+    Jev çağrıları: 212 ms, 168 ms, 194 ms  → ortalama 191 ms, en yavaş 212 ms
+    Generative LLM (System 2) referansı: 5–11 sn/cevap → bu turda Jev ≈ 26.2×–57.6× daha hızlı.
+    Not: Ölçüm ağ gecikmesini içerir; TypeSafe kendi ölçümünü 70–500 ms olarak açıklar.
+
+  Toplam: 17 / 30   Seviye: TRIZ Kalfası 🛠
+  Rozetler: ⚔ Çelişki Avcısı  🏎 Hız Avcısı (ort. < 500 ms)
+════════════════════════════════════════════════════════════════════════════════════════════════════════════
+📈 Genel (tüm turlar): 17 / 30 — TRIZ Kalfası 🛠
+```
+
+## Proje yapısı
+
+```
+yenilik.rb                    # giriş noktası (ENV kontrolü, fail-closed çıkış)
+lib/yenilik.rb                # require listesi
+lib/yenilik/katalog.rb        # sabit seçenek kümeleri (problem, çelişki, çözüm) + diger_yok
+lib/yenilik/celiski_matrisi.rb# TRIZ çelişki matrisi
+lib/yenilik/jev_istemcisi.rb  # Net::HTTP + JSON Jev Choice istemcisi, ms ölçümü, enjekte edilebilir taşıyıcı
+lib/yenilik/karar.rb          # Karar (Data): olasılıklar, sıralama, süre
+lib/yenilik/puanlama.rb       # puan/ceza/seviye/rozet (saf fonksiyonlar)
+lib/yenilik/karne.rb          # renkli tablo karne + hız notu
+lib/yenilik/oyun.rb           # 4 adımlı akış, Thread ile paralel model çağrısı
+lib/yenilik/senaryolar.rb     # hazır senaryolar
+test/                         # Minitest — ağsız (fake taşıyıcı / sahte istemci)
+```
