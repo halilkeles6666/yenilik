@@ -71,38 +71,42 @@ yanıttan `answers.karar.probabilities` ve `confidence` okunur ([Choice primitiv
 5 iyileştirilen problem × 5 kötüleşen parametre = 25 hücre (`lib/yenilik/celiski_matrisi.rb`). Her hücre 3 öncelikli TRIZ ilkesini işaret eder; aday listesi 5 güçlü adaya tamamlanır ve sonuna "Diğer/Hiçbiri" eklenir.
 Kullanılan ilkeler: #1 Bölümleme (paralelleştirme, modülerleştirme), #5 Birleştirme (toplu işleme), #10 Ön Eylem (önbellekleme), #11 Önceden Yastıklama (circuit breaker/fallback), #15 Dinamiklik (feature flag), #20 Faydalı Eylemin Sürekliliği (asenkron kuyruk), #23 Geri Besleme (kademeli doğrulama), #24 Aracı (soyutlama), #25 Kendi Kendine Hizmet (otomasyon), #26 Kopyalama (replikasyon).
 
-## 3) Örnek terminal karnesi
+## 3) Örnek terminal karnesi (gerçek Jev çağrısı)
 
-> Aşağıdaki çıktı, testlerdeki sahte (stub) istemciyle üretildi; olasılıklar ve süreler temsilîdir.
-> **Teslimden önce `ruby yenilik.rb` ile gerçek Jev çağrısı yapıp bu bloğu kendi çıktınla değiştir.**
+> 7 Aralık 2026'da Windows PowerShell'de `ruby yenilik.rb` ile gerçek TypeSafe Jev API'sine karşı alınan çıktı (senaryo 1).
+> Kullanıcı bilerek modelden farklı seçimler yaptı; ceza mekanizması ve olasılık dağılımı bu yüzden görünür.
 
 ```text
 ════════════════════════════════════════════════════════════════════════════════════════════════════════════
   🧾 YENİLİK KARNESİ — Sen vs. System 1 (Jev)
   Niyet: AI ile günde 10.000 satır kod üretiyoruz, code review darboğaz oldu.
 ════════════════════════════════════════════════════════════════════════════════════════════════════════════
-Adım              │ Model 1. aday              │ Model 2. aday          │ Sen                    │ Süre     │ Net  
+Adım              │ Model 1. aday              │ Model 2. aday          │ Sen                    │ Süre     │ Net
 ──────────────────┼────────────────────────────┼────────────────────────┼────────────────────────┼──────────┼──────
-Adım 2 (Problem)  │ %81 Geliştirme / Teslim h… │ %9 Güvenilirlik / Hat… │ Geliştirme / Teslim h… │ 212 ms   │ +8   
-Adım 3 (Çelişki)  │ %88 Code review ve teknik… │ %8 Kod karmaşıklığı /… │ Code review ve teknik… │ 168 ms   │ +9   
-Adım 3 (Çözüm)    │ %80 Kademeli doğrulama (T… │ %15 Kendi kendine hiz… │ Kendi kendine hizmet … │ 194 ms   │ +0   
+Adım 2 (Problem)  │ %84 Geliştirme / Teslim h… │ %9 Diğer / Hiçbiri     │ Güvenilirlik / Hata o… │ 1374 ms  │ -6
+Adım 3 (Çelişki)  │ %67 Code review ve teknik… │ %24 Kod karmaşıklığı … │ Dış bağımlılık / Vend… │ 719 ms   │ -8
+Adım 3 (Çözüm)    │ %87 Soyutlama / Aracı kat… │ %10 Önceden yastıklam… │ Soyutlama / Aracı kat… │ 709 ms   │ +9
 ──────────────────┼────────────────────────────┼────────────────────────┼────────────────────────┼──────────┼──────
 
   Ayrıntı:
-  • Adım 2 (Problem): Model %81 Geliştirme / Teslim hızı dedi (2. güçlü: %9 Güvenilirlik / Hata oranı). Sen Geliştirme / Teslim hızı dedin (model sende %81) → Refleks uyumu ✓ [+8 / -0]
-  • Adım 3 (Çelişki): Model %88 Code review ve teknik hakimiyet dedi (2. güçlü: %8 Kod karmaşıklığı / Bakım yükü). Sen Code review ve teknik hakimiyet dedin (model sende %88) → Refleks uyumu ✓ [+9 / -0]
-  • Adım 3 (Çözüm): Model %80 Kademeli doğrulama (TRIZ #23 Geri Besleme) dedi (2. güçlü: %15 Kendi kendine hizmet (TRIZ #25)). Sen Kendi kendine hizmet (TRIZ #25) dedin (model sende %15) → 2 ceza puanı [+2 / -2]
+  • Adım 2 (Problem): Model %84 Geliştirme / Teslim hızı dedi (2. güçlü: %9 Diğer / Hiçbiri). Sen Güvenilirlik / Hata oranı dedin (model sende %3) → 6 ceza puanı [+0 / -6]
+  • Adım 3 (Çelişki): Model %67 Code review ve teknik hakimiyet dedi (2. güçlü: %24 Kod karmaşıklığı / Bakım yükü). Sen Dış bağımlılık / Vendor lock-in dedin (model sende %1) → 8 ceza puanı [+0 / -8]
+  • Adım 3 (Çözüm): Model %87 Soyutlama / Aracı katman (TRIZ #24 Aracı) dedi (2. güçlü: %10 Önceden yastıklama (TRIZ #11)). Sen Soyutlama / Aracı katman (TRIZ #24 Aracı) dedin (model sende %87) → Refleks uyumu ✓ [+9 / -0]
 
   ⏱ Hız ölçümü (canlı, uçtan uca HTTP dahil):
-    Jev çağrıları: 212 ms, 168 ms, 194 ms  → ortalama 191 ms, en yavaş 212 ms
-    Generative LLM (System 2) referansı: 5–11 sn/cevap → bu turda Jev ≈ 26.2×–57.6× daha hızlı.
+    Jev çağrıları: 1374 ms, 719 ms, 709 ms  → ortalama 934 ms, en yavaş 1374 ms
+    Generative LLM (System 2) referansı: 5–11 sn/cevap → bu turda Jev ≈ 5.4×–11.8× daha hızlı.
     Not: Ölçüm ağ gecikmesini içerir; TypeSafe kendi ölçümünü 70–500 ms olarak açıklar.
 
-  Toplam: 17 / 30   Seviye: TRIZ Kalfası 🛠
-  Rozetler: ⚔ Çelişki Avcısı  🏎 Hız Avcısı (ort. < 500 ms)
+  Toplam: -5 / 30   Seviye: Çaylak Mühendis 🐣
+  Rozetler: —
 ════════════════════════════════════════════════════════════════════════════════════════════════════════════
-📈 Genel (tüm turlar): 17 / 30 — TRIZ Kalfası 🛠
+📈 Genel (tüm turlar): -5 / 30 — Çaylak Mühendis 🐣
 ```
+
+**Okuma notu:** İlk çağrı 1374 ms (bağlantı kurulumu dahil), sonraki çağrılar ~710 ms. Ölçüm Türkiye'den uçtan uca HTTP süresidir;
+TypeSafe'in açıkladığı 70–500 ms sunucu tarafı aralığından yüksek olması ağ gecikmesinden kaynaklanır. Yine de aynı karar için
+5–11 sn süren generative LLM'e göre ≈5–12× daha hızlıdır.
 
 ## Proje yapısı
 
