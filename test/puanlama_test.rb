@@ -78,4 +78,28 @@ class PuanlamaTest < Minitest::Test
     assert_equal 3, k.sira(:a)
     assert_nil k.sira(:yok)
   end
+
+  def test_esit_olasilikta_secim_ve_sira_tutarli
+    k = karar({ performans: 0.45, guvenlik: 0.45, diger_yok: 0.10 })
+    assert_equal :performans, k.secim
+    assert_equal 1, k.sira(k.secim)
+    assert_equal :guvenlik, k.ikinci
+  end
+
+  def test_puanlanmayan_adim_azami_puana_girmez
+    sonuclar = [
+      sonuc(:problem, K::PROBLEMLER, :performans, { performans: 0.9, guvenlik: 0.1 }),
+      Yenilik::Puanlama::AdimSonucu.new(adim: :celiski, kume: K::BOZULANLAR, kullanici: :karmasiklik,
+                                        karar: Yenilik::Karar.hata("ağ yok"))
+    ]
+    assert_equal 10, P.azami_puan(sonuclar)
+    assert_equal 9, P.toplam(sonuclar)
+  end
+
+  def test_hic_puanlanan_adim_yoksa_seviye_sifira_bolunmez
+    s = Yenilik::Puanlama::AdimSonucu.new(adim: :problem, kume: K::PROBLEMLER, kullanici: :performans,
+                                          karar: Yenilik::Karar.hata("ağ yok"))
+    assert_equal 0, P.azami_puan([s])
+    assert_match "Çaylak", P.seviye([s])
+  end
 end

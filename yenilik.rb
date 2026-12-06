@@ -2,7 +2,7 @@
 # frozen_string_literal: true
 
 # Yazılım Mühendisliği için Yenilik Algoritması — TRIZ × System 1 (TypeSafe Jev)
-# Çalıştır: TYPESAFE_API_KEY=... ruby yenilik.rb
+# Çalıştır: TYPESAFE_API_KEY ortam değişkenini ayarla, sonra: ruby yenilik.rb
 
 require_relative "lib/yenilik"
 
@@ -21,7 +21,8 @@ end
 begin
   istemci = Yenilik::JevIstemcisi.ortamdan
 rescue KeyError
-  warn "🛑 TYPESAFE_API_KEY tanımlı değil. Örnek: export TYPESAFE_API_KEY=... (bkz. README.md)"
+  warn "🛑 TYPESAFE_API_KEY tanımlı değil (bkz. README.md)."
+  warn "   PowerShell: $env:TYPESAFE_API_KEY=\"...\"   |   bash/zsh: export TYPESAFE_API_KEY=..."
   warn "   Karar modeli olmadan sahte/rastgele cevap üretilmez (fail-closed)."
   exit 1
 end

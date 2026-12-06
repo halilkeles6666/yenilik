@@ -14,13 +14,24 @@ Adım 4  Karne: olasılıklar, ceza, seviye, rozet, Jev ms vs. LLM 5–11 sn
 
 ## Kurulum ve çalıştırma
 
-```bash
-# Ruby 3.4 (.ruby-version) — sadece standart kütüphane: net/http, uri, json, minitest. Gem kurulumu gerekmez.
-export TYPESAFE_API_KEY=...          # console.typesafe.ai/keys — koda ve git'e ASLA yazılmaz
-ruby yenilik.rb
+Ruby 3.4 (`.ruby-version`), sadece standart kütüphane (net/http, uri, json, minitest). Gem kurulumu gerekmez.
 
-rake test                             # veya: ruby -Ilib -Itest -e 'Dir["test/*_test.rb"].each { |f| require_relative f }'
+```powershell
+# Windows PowerShell
+$env:TYPESAFE_API_KEY="..."   # console.typesafe.ai/keys — koda ve git'e ASLA yazılmaz
+ruby yenilik.rb
+rake test
 ```
+
+```bash
+# macOS / Linux
+export TYPESAFE_API_KEY=...
+ruby yenilik.rb
+rake test        # veya: ruby -Ilib -Itest -e 'Dir["test/*_test.rb"].each { |f| require_relative f }'
+```
+
+> Program `.env` dosyası okumaz; anahtar yalnızca ortam değişkeninden (`ENV.fetch`) gelir. `.env.example` sadece hangi değişkenlerin olduğunu gösterir, `.env` ise `.gitignore` içindedir.
+> Ağ hatası, 401 vb. durumda program rastgele cevap üretmez: o adım "Model cevap veremedi — fail-closed (sebep)" olarak işaretlenir ve puanlanmaz.
 
 | Ortam değişkeni | Zorunlu | Varsayılan | Açıklama |
 |---|---|---|---|
@@ -38,17 +49,17 @@ yanıttan `answers.karar.probabilities` ve `confidence` okunur ([Choice primitiv
 
 - **Fortune 500 mi?** Evet. Workday 2024'te Fortune 500 listesine ilk kez girdi ([Fortune, 5 Haz 2024](https://fortune.com/2024/06/05/fortune-500-workday-hr-software-company-debut/); [Workday blog](https://blog.workday.com/en-us/workday-hits-new-milestone-conversation-with-carl-eschenbach.html); [Fortune şirket profili](https://fortune.com/company/workday/fortune500/)).
 - **Ne duyuruldu?** 13 Ekim 2026'da Workday, yapay zekâ asistanı Sana'yı yeni Workday ana ekranı yaptı; resmi basın bülteni bu dinamik deneyimin **TypeSafe AI'ın Jev modeliyle** çalıştığını açıkça yazıyor ([Workday Newsroom, 13 Eki 2026](https://newsroom.workday.com/2026-10-13-Sana-Is-the-New-Workday-Home-A-Dynamic-Agentic-Experience-Built-to-Finish-the-Work,-Not-Just-Answer-Questions)).
-- **Hangi problemi çözüyor?** Çalışan yazdıkça ekranın o anki niyete göre kurulması. Örnek: maaş sorusunda tutarı tıklamayla açılan bir bordro kartı, izin talebinde tarih seçici geliyor ve formun geri kalanını Sana dolduruyor. Jev bunu, Workday'in **önceden tasarlayıp verdiği UI bileşenleri** arasından seçim yaparak yapıyor; seçim mantığı elle kodlanmamış ([The New Stack](https://thenewstack.io/workday-is-using-typesafes-jev-to-build-user-interfaces-on-the-fly/)). Workday'in baş yapay zekâ sorumlusu (chief AI officer) Joel Hellermark'a göre her tuş vuruşunda bir karar modeli uygun bileşenleri seçiyor ([iTWire](https://itwire.com/business-it-news/data/workdays-joel-hellermark-on-jev-meta-work-and-why-ai-agents-need-deterministic-guardrails)).
+- **Hangi problemi çözüyor?** Çalışan yazdıkça ekranın o anki niyete göre kurulması. Örnek: maaş sorusunda tutarı tıklamayla açılan bir bordro kartı, izin talebinde tarih seçici geliyor ve formun geri kalanını Sana dolduruyor. Jev bunu, Workday'in **önceden tasarlayıp verdiği UI bileşenleri** arasından seçim yaparak yapıyor; ekrana yalnızca Workday'in tasarım sistemindeki bileşenler gelebiliyor ([The New Stack](https://thenewstack.io/workday-is-using-typesafes-jev-to-build-user-interfaces-on-the-fly/)). Workday'in baş yapay zekâ sorumlusu (chief AI officer) Joel Hellermark'a göre her tuş vuruşunda bir karar modeli uygun bileşenleri seçiyor ([iTWire](https://itwire.com/business-it-news/data/workdays-joel-hellermark-on-jev-meta-work-and-why-ai-agents-need-deterministic-guardrails)).
 - **Neden LLM değil de Jev?**
-  1. **Hız:** Hellermark, arayüzü baştan sona üretken (generative) şekilde kod olarak üretmenin yavaş olduğunu, hazır bileşenlerden seçmenin ise anında olduğunu söylüyor; demoda bordro kartı o daha yazmayı bitirmeden ekrana geldi ([The New Stack](https://thenewstack.io/workday-is-using-typesafes-jev-to-build-user-interfaces-on-the-fly/)).
-  2. **Sınırlı, doğrulanmış çıktı (type-safe):** Jev metin üretmez; tanımlı seçenekler arasından olasılıklı seçim döndürür. Arayüz kurma işi bir sınıflandırma problemine dönüşür; ekranda yalnızca Workday'in tasarladığı bileşenler görünür ([The New Stack](https://thenewstack.io/workday-is-using-typesafes-jev-to-build-user-interfaces-on-the-fly/)). İkincil bir değerlendirme, bordro/muhasebe gibi düzenlemeye tabi alanlarda serbest üretilmiş koda göre bunun öngörülebilirlik sağladığını vurguluyor ([SaaS Brief Daily](https://saasbriefdaily.com/projects/workday-typesafe-jev-ui-integration)).
+  1. **Hız:** Hellermark, arayüzün tamamını bir modele üretken (generative) şekilde ürettirmenin yavaş olduğunu, hazır bileşenlerden seçmenin ise anında olduğunu söylüyor; demoda bordro kartı o daha yazmayı bitirmeden ekrana geldi ([The New Stack](https://thenewstack.io/workday-is-using-typesafes-jev-to-build-user-interfaces-on-the-fly/)).
+  2. **Sınırlı, doğrulanmış çıktı (type-safe):** Jev metin üretmez; tanımlı seçenekler arasından olasılıklı seçim döndürür. Hellermark'a göre bileşenlerden seçen bir sınıflandırma modeli arayüzü anında oluşturabiliyor ve seçim mantığının hiçbir kısmı elle kodlanmadı ([The New Stack](https://thenewstack.io/workday-is-using-typesafes-jev-to-build-user-interfaces-on-the-fly/)). İkincil bir değerlendirme, bordro/muhasebe gibi düzenlemeye tabi alanlarda serbest üretilmiş koda göre bunun öngörülebilirlik sağladığını vurguluyor ([SaaS Brief Daily](https://saasbriefdaily.com/projects/workday-typesafe-jev-ui-integration)).
   3. **Gecikme bütçesi:** TypeSafe, Jev'in uçtan uca yanıt süresini 70–500 ms olarak açıklıyor; aynı yazıda öncü LLM'ler için 3–329 saniye veriliyor ([TypeSafe lansman yazısı](https://typesafe.ai/blog/introducing-system-one-models-and-jev)). Her tuş vuruşunda karar vermek ancak bu hızla mümkün.
 - **Bu projeyle bağlantısı:** Workday'de ekran bileşeni seçimi bir *Choice* problemi; bu projede de problem → çelişki → TRIZ çözümü adımları birer Choice sorusu. Jev'e serbest metin yazdırmıyoruz, sabit kümeden olasılık istiyoruz.
 
 ### Dikkat edilmesi gerekenler (kaynakçalı, uydurma yok)
 
 - Fortune 500 genel benimseme oranı **satıcı beyanıdır**: TypeSafe "yaklaşık üçte bir" derken, yatırımcı a16z kendi duyurusunda **%25** diyor ([a16z](https://a16z.com/announcement/investing-in-typesafe-ai/); farkı tartışan haber: [Implicator](https://www.implicator.ai/typesafe-ai-raises-870-million-for-jev-as-openai-amazon-and-cloudflare-ship-rivals/)). TypeSafe müşteri isimlerini açıklamıyor. Bu yüzden README'de **ismi birincil kaynakta (Workday Newsroom) geçen** örnek seçildi.
-- Bağımsız denetimler, Jev'in kalibrasyonunun göreve ve soru biçimine göre değiştiğini; olasılıkların kullanılacağı göreve göre doğrulanması gerektiğini gösteriyor ([UCLA, Meng — kalibrasyon denetimi](https://escholarship.org/uc/item/4t4449jv)). Projedeki **fail-closed eşiği** (en güçlü aday < %40 ise puanlama yok, insan incelemesi) bu yüzden var.
+- Bağımsız değerlendirmeler, Jev'in kalibrasyonunun göreve göre değiştiğini gösteriyor: Vals AI'ın testinde beklenen kalibrasyon hatası (ECE) iddia doğrulamada 0,011 iken LegalBench'te 0,108'e çıktı ([Vals AI](https://vals.ai/blogs/independent-evaluation-of-jev); özet: [Magica](https://magica.com/news/vals-ai-jev-claim-verification-legal-reasoning-tradeoff)). Projedeki **fail-closed eşiği** (en güçlü aday < %40 ise puanlama yok, insan incelemesi) bu yüzden var.
 
 ## 2) Oyunlaştırma ve puanlama
 
@@ -58,6 +69,8 @@ yanıttan `answers.karar.probabilities` ve `confidence` okunur ([Choice primitiv
 | Sapma | Seçimin modelin k. adayı | `round(p_senin × 10)` | `(k − 1) × 2` (en çok 8) |
 | Fail-closed | Model "Diğer/Hiçbiri" diyor **veya** en güçlü aday < %40 **veya** API hatası | 0 | 0 → insan incelemesi uyarısı |
 | Bekçi bonusu | Model fail-closed **ve** sen de "Diğer/Hiçbiri" dedin | +5 | 0 |
+
+Fail-closed veya model hatası olan adımlar puanlanmaz ve azami puana da eklenmez (skor haksız yere düşmez).
 
 Ödevdeki örnek birebir test edildi (`test/puanlama_test.rb`): model %80 Önbellekleme, 2. güçlü %15 Paralelleştirme, sen Paralelleştirme → **2 ceza puanı**.
 

@@ -1,7 +1,7 @@
 # AGENTS.md — Yenilik Algoritması (Ruby 3.4)
 
 ## Komutlar
-- Çalıştır: `TYPESAFE_API_KEY=... ruby yenilik.rb` (yardım: `ruby yenilik.rb --yardim`)
+- Çalıştır: önce anahtarı ortam değişkeni yap (PowerShell: `$env:TYPESAFE_API_KEY="..."`, bash: `export TYPESAFE_API_KEY=...`), sonra `ruby yenilik.rb` (yardım: `ruby yenilik.rb --yardim`)
 - Test: `rake test` — alternatif: `ruby -Ilib -Itest -e 'Dir["test/*_test.rb"].each { |f| require_relative f }'`
 - Testler ağa ÇIKMAZ: `JevIstemcisi`'ne sahte `tasiyici`, `Oyun`'a `SahteIstemci` verilir.
 

@@ -68,4 +68,19 @@ class OyunTest < Minitest::Test
     assert_match "Model cevap veremedi", cikti
     assert_match "YENİLİK KARNESİ", cikti
   end
+
+  def test_model_hatasinin_sebebi_ekranda_gorunur
+    istemci = SahteIstemci.new(problem: nil, celiski: nil, cozum: nil)
+    cikti = oyna(%w[2 1 2 1 h], istemci)
+    assert_match "fail-closed (sahte hata)", cikti
+  end
+
+  def test_gecersiz_utf8_niyet_jsona_bozuk_bayt_gondermez
+    istemci = SahteIstemci.new(problem: { performans: 0.9 }, celiski: { karmasiklik: 0.9 }, cozum: { soyutlama: 0.9 })
+    bozuk = "Uygulamam \xFC\xE7ok yava\xFE".b.force_encoding(Encoding::UTF_8)
+    oyna(["0", bozuk, "1", "2", "1", "h"], istemci)
+    state = istemci.cagrilar.first.fetch(:state)
+    assert state.valid_encoding?
+    JSON.generate(state: state) # patlamamalı
+  end
 end

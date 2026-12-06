@@ -67,4 +67,17 @@ class JevIstemcisiTest < Minitest::Test
     i = Yenilik::JevIstemcisi.ortamdan(env: { "TYPESAFE_API_KEY" => "k", "JEV_MODEL" => "typesafe/jev-1.14" })
     assert_equal "typesafe/jev-1.14", i.model
   end
+
+  def test_confidence_null_gelirse_en_yuksek_olasilik_kullanilir
+    govde = JSON.generate(answers: { "karar" => { probabilities: { "performans" => 0.7, "guvenlik" => 0.3 }, confidence: nil } })
+    k = istemci(->(*) { [200, govde] }).sec(state: "x", talimat: "y", kume: K::PROBLEMLER)
+    refute k.hatali?
+    assert_in_delta 0.7, k.guven
+  end
+
+  def test_hata_mesaji_okunabilir
+    k = istemci(->(*) { [401, "unauthorized"] }).sec(state: "x", talimat: "y", kume: K::PROBLEMLER)
+    assert_match "HTTP 401", k.hata_mesaji
+    refute_match "HATA:", k.hata_mesaji
+  end
 end

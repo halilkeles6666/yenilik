@@ -48,10 +48,14 @@ module Yenilik
 
     def toplam(sonuclar) = sonuclar.sum { |s| degerlendir(s).net }
 
-    def azami_puan(sonuclar) = sonuclar.size * 10
+    PUANLANAN = %i[uyum sapma bekci].freeze
+
+    # Fail-closed / model hatası olan adımlar puanlanmaz → azami puana da girmez.
+    def azami_puan(sonuclar) = sonuclar.count { |s| PUANLANAN.include?(degerlendir(s).durum) } * 10
 
     def seviye(sonuclar)
-      oran = sonuclar.empty? ? 0.0 : toplam(sonuclar).to_f / azami_puan(sonuclar)
+      azami = azami_puan(sonuclar)
+      oran = azami.zero? ? 0.0 : toplam(sonuclar).to_f / azami
       case oran
       when 0.8.. then "Refleks Ustası ⚡"
       when 0.5...0.8 then "TRIZ Kalfası 🛠"

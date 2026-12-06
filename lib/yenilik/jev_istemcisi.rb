@@ -72,7 +72,7 @@ module Yenilik
       olasiliklar = gecerli.to_h { |a| [a, Float(ham.fetch(a.to_s, 0.0))] }
       raise Hata, "Olasılıklar kümeyle eşleşmedi" if olasiliklar.values.sum <= 0.0
 
-      Karar.new(olasiliklar:, guven: Float(cevap.fetch("confidence", olasiliklar.values.max)),
+      Karar.new(olasiliklar:, guven: Float(cevap.fetch("confidence", nil) || olasiliklar.values.max),
                 sure_ms:, model: veri.fetch("model", @model))
     end
 

@@ -10,9 +10,10 @@ module Yenilik
 
     def hatali? = olasiliklar.empty?
 
-    def siralama = olasiliklar.sort_by { |(_anahtar, p)| -p }
+    # Eşitlikte kümedeki sıra korunur → secim (max_by) ile siralama.first her zaman aynıdır.
+    def siralama = olasiliklar.each_with_index.sort_by { |((_anahtar, p), i)| [-p, i] }.map(&:first)
 
-    def secim = siralama.dig(0, 0)
+    def secim = olasiliklar.max_by { |(_anahtar, p)| p }&.first
 
     def ikinci = siralama.dig(1, 0)
 
@@ -23,5 +24,7 @@ module Yenilik
       indeks = siralama.index { |(a, _p)| a == anahtar }
       indeks&.+(1)
     end
+
+    def hata_mesaji = model.delete_prefix("HATA: ")
   end
 end

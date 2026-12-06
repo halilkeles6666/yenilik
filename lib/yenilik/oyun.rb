@@ -25,7 +25,7 @@ module Yenilik
         break unless evet_mi?("\nYeni tur / senaryo? (e/h): ")
       end
       @cikti.puts @renk.boya("Görüşmek üzere — doğru yerde sabır, doğru yerde hız. 👋", :mor)
-    rescue Cikis
+    rescue Cikis, Interrupt
       @cikti.puts "\nÇıkış yapıldı."
     end
 
@@ -87,7 +87,11 @@ module Yenilik
       kume.each.with_index(1) { |s, i| @cikti.puts "  #{i}) #{s.etiket} — #{@renk.boya(s.tanim, :soluk)}" }
       kullanici = kume.fetch(sayi_al("Seçimin (1-#{kume.size}): ", 1..kume.size) - 1).anahtar
       karar = model_isi.value
-      @cikti.puts @renk.boya(karar.hatali? ? "  ⚠ Model cevap veremedi — fail-closed." : "  ✓ Model kararını verdi (karnede açılacak).", :soluk)
+      if karar.hatali?
+        @cikti.puts @renk.boya("  ⚠ Model cevap veremedi — fail-closed (#{karar.hata_mesaji[0, 160]})", :sari)
+      else
+        @cikti.puts @renk.boya("  ✓ Model kararını verdi (karnede açılacak).", :soluk)
+      end
       Puanlama::AdimSonucu.new(adim: ad, kume:, kullanici:, karar:)
     end
 
@@ -132,7 +136,9 @@ module Yenilik
 
     def satir_oku(soru)
       @cikti.print soru
-      @giris.gets or raise Cikis
+      satir = @giris.gets or raise Cikis
+      # Windows konsolu UTF-8 dışı kodlama verebilir; JSON'a geçersiz bayt gitmesin.
+      satir.encode(Encoding::UTF_8, invalid: :replace, undef: :replace, replace: "?").scrub("?")
     end
   end
 end
