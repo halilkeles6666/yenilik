@@ -25,7 +25,8 @@ module LogVaka
       korunan = {}
       yol = File.join(Dir.tmpdir, "log_vaka_#{Process.pid}_#{tohum}_#{politika.class.name.split('::').last}.log")
       basla = @saat.call
-      File.open(yol, "w") do |dosya|
+      # "wb": Windows metin modu her satıra \r ekler; ikili mod her işletim sisteminde aynı baytı yazar.
+      File.open(yol, "wb") do |dosya|
         satirlar.each { |s| politika.isle(s).each { |y| yaz(dosya, y, korunan) } }
         politika.bitir.each { |y| yaz(dosya, y, korunan) }
       end
