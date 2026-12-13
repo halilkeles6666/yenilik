@@ -1,0 +1,39 @@
+# Vaka #6 — Log ayrıntı düzeyi. Tüm ayarlanabilir sayılar burada; kodda sabit sayı yok.
+vaka:
+  ad: "Ödeme API'si — log ayrıntı düzeyi"
+  servis: "ödeme API'si (sentetik simülasyon)"
+
+# Jev karar noktası: her log ŞABLONU için tek kapalı seçenekli soru.
+jev:
+  soru: "Bu log satırı türü üretimde nasıl ele alınmalı?"
+  guven_esigi: 0.50          # en güçlü seçenek bunun altındaysa Hiçbiri gibi davranılır (koşulda ayırma)
+  es_zamanli_cagri: 4        # aynı anda en fazla kaç Jev isteği
+  secenekler:
+    - anahtar: kritik
+      etiket: "Kritik"
+      tanim: "Olay anında mutlaka gerekli: hata, güvenlik uyarısı, yapılandırma veya sürüm değişikliği. Her zaman diske yazılmalı."
+    - anahtar: tanilama
+      etiket: "Tanılama"
+      tanim: "Normalde gerekmez ama bir hata olduğunda kök nedeni gösteren ayrıntı: süreler, yeniden denemeler, bağlantı havuzu durumu, istek parametreleri."
+    - anahtar: gurultu
+      etiket: "Gürültü"
+      tanim: "Hata analizinde de işe yaramayan rutin satır: sağlık kontrolü, kalp atışı, statik dosya isteği, çöp toplayıcı istatistiği."
+    - anahtar: hicbiri
+      etiket: "Hiçbiri"
+      tanim: "Satır anlamsız veya yetersiz bilgi içeriyor; yukarıdakilerden biri olarak güvenle sınıflandırılamaz."
+
+# TRIZ çözümü: #15 Dinamiklik + koşulda ayırma ("hata anında ayrıntı")
+kara_kutu:
+  tampon_satir: 400          # bellekte tutulan son tanılama satırı sayısı (diske yazılmaz)
+  hata_sonrasi_pencere: 40   # ERROR'dan sonra doğrudan yazılacak tanılama satırı sayısı
+
+olcum:
+  satir: 20000               # koşu başına üretilen log satırı
+  olay: 12                   # koşu başına gömülen olay (incident) sayısı
+  tohumlar: [1, 2, 3, 4, 5]  # 5 koşu = 5 farklı tohum (tek koşu gürültüdür)
+
+maliyet:
+  satir_per_saniye: 2000     # VARSAYIM: orta ölçekli bir servisin log hızı
+  usd_per_gb: 0.50
+  kaynak: "https://aws.amazon.com/cloudwatch/omni/pricing/"
+  aciklama: "Amazon CloudWatch, uygulama ve özel log alımı (ingest), US East (N. Virginia)"

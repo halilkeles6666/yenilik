@@ -1,0 +1,28 @@
+# Ödeme API'sinin log şablonları.
+# gercek: SADECE ölçüm/değerlendirme içindir (Jev'in doğruluğunu ölçmek); Jev'e GÖNDERİLMEZ.
+# %{alan} yer tutucuları üretici tarafından doldurulur.
+sablonlar:
+  # --- kritik ---
+  - { kod: odeme_hatasi,       seviye: ERROR, gercek: kritik,   metin: "payment failed order=%{siparis} reason=%{sebep}" }
+  - { kod: db_baglanti_koptu,  seviye: ERROR, gercek: kritik,   metin: "database connection lost host=%{host}" }
+  - { kod: devre_acildi,       seviye: WARN,  gercek: kritik,   metin: "circuit breaker OPEN for bank-api after %{n} failures" }
+  - { kod: config_degisti,     seviye: INFO,  gercek: kritik,   metin: "config reloaded: payment.timeout_ms=%{ms}" }
+  - { kod: deploy,             seviye: INFO,  gercek: kritik,   metin: "deploy started version=%{surum}" }
+  - { kod: dolandiricilik,     seviye: WARN,  gercek: kritik,   metin: "fraud score high user=%{kullanici} score=%{skor}" }
+  # --- tanılama ---
+  - { kod: db_havuz,           seviye: DEBUG, gercek: tanilama, metin: "db pool stats active=%{aktif} waiting=%{bekleyen} max=20" }
+  - { kod: banka_yaniti,       seviye: DEBUG, gercek: tanilama, metin: "bank-api responded status=%{durum} in %{ms}ms" }
+  - { kod: yeniden_deneme,     seviye: DEBUG, gercek: tanilama, metin: "retry attempt %{deneme}/3 for bank-api" }
+  - { kod: yavas_sorgu,        seviye: DEBUG, gercek: tanilama, metin: "query took %{ms}ms sql=SELECT * FROM orders WHERE id=?" }
+  - { kod: onbellek_iska,      seviye: DEBUG, gercek: tanilama, metin: "cache miss key=cart:%{kullanici}" }
+  - { kod: istek_parametre,    seviye: DEBUG, gercek: tanilama, metin: "request params amount=%{tutar} currency=TRY" }
+  - { kod: istek_bitti,        seviye: INFO,  gercek: tanilama, metin: "request completed path=/checkout status=%{durum} in %{ms}ms" }
+  # --- gürültü ---
+  - { kod: saglik,             seviye: INFO,  gercek: gurultu,  metin: "GET /health 200 %{ms}ms" }
+  - { kod: kalp_atisi,         seviye: DEBUG, gercek: gurultu,  metin: "heartbeat ok" }
+  - { kod: metrik,             seviye: DEBUG, gercek: gurultu,  metin: "metrics flushed %{n} series" }
+  - { kod: statik,             seviye: INFO,  gercek: gurultu,  metin: "GET /assets/app.%{hash}.js 200" }
+  - { kod: gc,                 seviye: DEBUG, gercek: gurultu,  metin: "GC minor run heap_live=%{n}" }
+  # --- anlamsız (doğru cevap Hiçbiri) ---
+  - { kod: ham_dokum,          seviye: DEBUG, gercek: hicbiri,  metin: "0x%{hex} 0x%{hex} 0x%{hex} 0x%{hex}" }
+  - { kod: etiketsiz,          seviye: INFO,  gercek: hicbiri,  metin: "x=%{n};y=%{n};z=ok" }

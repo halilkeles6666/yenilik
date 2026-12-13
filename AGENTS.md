@@ -1,17 +1,29 @@
-# AGENTS.md — Yenilik Algoritması (Ruby 3.4)
+# AGENTS.md — Vaka #6: Log ayrıntı düzeyi (Ruby 3.4)
 
 ## Komutlar
-- Çalıştır: önce anahtarı ortam değişkeni yap (PowerShell: `$env:TYPESAFE_API_KEY="..."`, bash: `export TYPESAFE_API_KEY=...`), sonra `ruby yenilik.rb` (yardım: `ruby yenilik.rb --yardim`)
-- Test: `rake test` — alternatif: `ruby -Ilib -Itest -e 'Dir["test/*_test.rb"].each { |f| require_relative f }'`
-- Testler ağa ÇIKMAZ: `JevIstemcisi`'ne sahte `tasiyici`, `Oyun`'a `SahteIstemci` verilir.
+- Anahtar: PowerShell `$env:TYPESAFE_API_KEY="..."`, bash `export TYPESAFE_API_KEY=...`
+- Ölçüm (canlı Jev + 5 koşu önce/sonra): `ruby log_ornekleyici.rb`
+- README tablosunu gerçek ölçümle güncelle: `ruby log_ornekleyici.rb --readme`
+- Oyun (sen vs Jev): `ruby log_ornekleyici.rb oyun` · seçenekler: `--satir N`, `--kosu K` (README için K ≥ 5)
+- Test: `rake test` (ağa çıkmaz; `SahteJev` ve sahte `tasiyici` kullanılır)
+- Önceki ödev: `ruby yenilik.rb` (testleri aynı süitte)
 
-## Kurallar
-- Ruby 3.4 + yalnızca standart kütüphane (net/http, uri, json, minitest). Yeni gem ekleme.
-- API anahtarı sadece `ENV.fetch("TYPESAFE_API_KEY")` ile okunur. Koda, teste, README'ye veya git geçmişine gerçek anahtar yazma; `.env` git'e girmez.
-- Karar modeli yerine `rand`, sabit cevap veya serbest metin üreten chatbot KULLANMA. Model cevap veremezse `Karar.hata` → fail-closed (puanlanmaz, uyarı basılır).
-- Sessiz nil tuzaklarına karşı `fetch` / `dig` / `&.` kullan; bilinmeyen anahtar `KeyError` fırlatmalı.
-- İç veri Symbol anahtarlı; JSON sınırında (istek/yanıt) String anahtar. Dönüşüm yalnızca `JevIstemcisi` içinde ve sabit kümeye göre filtrelenerek yapılır.
-- Enumerable/blok tercih et (`sort_by`, `max_by`, `select`, `to_h`).
-- **Monkey patch ve `method_missing` YASAK** (renk için `Renk` sınıfı var, `String`'e dokunma).
-- Her seçenek kümesi `Katalog::DIGER_YOK_SECENEGI` ile bitmeli (fail-closed).
-- Matris veya puanlama değişirse `test/` güncellenmeli ve `rake test` yeşil olmalı.
+## Vaka kuralları
+- Tek problem: log ayrıntı düzeyi. Genel bir "TRIZ sihirbazı" EKLEME.
+- Çelişki kodda ölçülür: teşhis edilen olay (%), kritik korunma (%), disk (KB), maliyet ($/ay), yazma (ms). Kullanıcıya sorulmaz.
+- Jev'in seçenekleri yalnızca `data/vaka.yml` dosyasındadır ve "hicbiri" içermek zorundadır. Olasılıklar yalnızca Jev'den gelir: `rand`, sabit olasılık veya sohbet modeline "yüzde ver" dedirtmek YASAK.
+- Jev "Hiçbiri" derse, güven eşiğin altında kalırsa ya da ağ hatası olursa sınıf UYDURULMAZ; satır olduğu gibi yazılır. ERROR satırı hiçbir politikada atılmaz.
+- `data/sablonlar.yml` içindeki `gercek` alanı yalnızca değerlendirme içindir; Jev'e gönderilmez.
+- README'deki ölçüm tablosu elle yazılmaz; `--readme` ile en az 5 koşudan üretilir.
+- Maliyet sayısının kaynağı `data/vaka.yml` dosyasında durur; varsayımlar "VARSAYIM" diye işaretlenir.
+
+## Ruby kuralları (YZM379 cookbook)
+- Ruby 3.4 + yalnızca standart kütüphane (net/http, uri, json, yaml, minitest). Yeni gem ekleme.
+- API anahtarı `ENV.fetch` + `abort` ile okunur; koda, teste, README'ye veya git geçmişine yazılmaz.
+- YAML `YAML.safe_load_file(..., symbolize_names: true)`; `YAML.load` YASAK. Değer nesnesi `Data.define`; `OpenStruct` YASAK.
+- Kullanıcı girdisi `Integer(s, 10, exception: false)`; `to_i` YASAK. İlk eşleşme `detect`; sıralama `sort_by` / `max_by`.
+- Süre ölçümü `Process.clock_gettime(Process::CLOCK_MONOTONIC, ...)`; `Time.now` farkı YASAK.
+- Sessiz nil yerine `fetch` / `dig` / `&.`; bilinmeyen anahtar `KeyError` fırlatmalı.
+- **Monkey patch ve `method_missing` YASAK.**
+- Ağa çıkan her sınıf bağımlılığını `initialize`'da parametre alır (testte sahte model).
+- Politika, ölçüm veya veri değişirse `test/` güncellenir ve `rake test` yeşil olmalıdır.
